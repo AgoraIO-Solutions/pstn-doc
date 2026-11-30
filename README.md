@@ -179,7 +179,9 @@ In this scenario, the end-user receives a phone call which connects them directl
   - "false": Silent direct connect - No prompt, no beep, connects immediately to Agora
   - "beep": Beep then connect - Plays beep sound, then connects to Agora (no prompt)
   - "lazy": Lenient prompt - Plays voice prompt, accepts any one DTMF digit except `#` to proceed (with beep). `#`, or no digit within 10 seconds, plays the goodbye message and hangs up
-  - "true": Strict PIN mode - Plays voice prompt, requires pressing "1" to proceed (with beep). Any other digit plays goodbye message and hangs up
+  - "true": Strict PIN mode - Plays voice prompt, requires pressing "1" to proceed (with beep). Any other digit, or no digit within 10 seconds, plays goodbye message and hangs up
+  - A callee who is hung up this way ("lazy" or "true") never joins the channel: you get `call_answered`, then
+    `call_hangup` (no `agora_bridge_start`)
 - `to` (string): the end-user's phone number to dial. Supports two methods for sending DTMF tones after the call connects:
   - **Method 1** (`;dtmf=`): Append `;dtmf=DIGITS` to the number. The digits are sent as DTMF after the call is answered. Example: `"+15551234567;dtmf=696969#"` dials the number, then sends `696969#` as DTMF. Use this to automate PIN entry or navigate IVR menus.
   - **Method 2** (`#`): Append `#` followed by digits. Example: `"+447712886400#333"` dials the number, then sends `333` as DTMF.
