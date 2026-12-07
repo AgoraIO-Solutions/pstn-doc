@@ -74,9 +74,6 @@ In this scenario, the end-user dials a phone number displayed to them and enters
       AREA_CODE_NA: North America
       AREA_CODE_EU: Europe
       AREA_CODE_AS: Asia, excluding Mainland China
-      AREA_CODE_JP: Japan
-      AREA_CODE_IN: India
-      AREA_CODE_CN: Mainland China
 
 ### Success Response Example
 *Status Code*: `200 OK`
@@ -161,9 +158,6 @@ In this scenario, the end-user receives a phone call which connects them directl
       AREA_CODE_NA: North America
       AREA_CODE_EU: Europe
       AREA_CODE_AS: Asia, excluding Mainland China
-      AREA_CODE_JP: Japan
-      AREA_CODE_IN: India
-      AREA_CODE_CN: Mainland China
 
 ### Success Response Example
 *Status Code*: `200 OK`
@@ -231,9 +225,6 @@ In this scenario, an inbound SIP address is requested. When the SIP address is d
       AREA_CODE_NA: North America
       AREA_CODE_EU: Europe
       AREA_CODE_AS: Asia, excluding Mainland China
-      AREA_CODE_JP: Japan
-      AREA_CODE_IN: India
-      AREA_CODE_CN: Mainland China
 
 ### Success Response Example
 *Status Code*: `200 OK`
