@@ -1303,6 +1303,22 @@ These apply to every region below:
 
 **HIPAA environments:** only SIP over TLS on ports 5081 (audio) and 5091 (video) is accepted, with SDES-SRTP required on every audio and video line. Plain UDP/TCP on 5080/5090 and plain RTP are refused. [Inbound SIP](#inboundsip) returns a `;transport=tls` address on 5081 or 5091, and an outbound `sip` destination must include `transport=tls`. Devices must put `transport=tls` in their Contact and offer SRTP as mandatory (`RTP/SAVP` or `RTP/SAVPF` with `a=crypto`; optional SRTP inside `RTP/AVP` is refused); an outbound destination must present a trusted certificate that names the host dialled and accept `AES_CM_128_HMAC_SHA1_80`.
 
+**Your own SIP domain, without a port or `;transport=tls`:** point your domain at us and let DNS carry the port, so
+callers dial a short address such as `sips:user@sip.example.com`:
+
+| Record | Name | Value |
+|---|---|---|
+| CNAME | `sip.example.com` | the entrypoint's name (e.g. `sip.usa.lb.01.agora.io`) |
+| SRV | `_sips._tcp.sip.example.com` | priority 0, weight 0, port 5091 (voice and video) or 5081 (voice only), target the entrypoint's name |
+
+A caller then reaches TLS on the right port when it either dials `sips:` instead of `sip:` (TLS by its scheme, like
+`https:`), or has TLS set as the transport for that account or trunk and dials `sip:user@sip.example.com`. A bare `sip:`
+address on a device with no TLS setting means plain SIP on port 5060, which we do not accept. Some SIP clients rewrite a
+`sips:` address to `sip:`; set TLS on the account there. For devices that dial a bare `sip:` address and do full DNS
+lookups (most carriers), a NAPTR record (`SIPS+D2T` to `_sips._tcp.sip.example.com`) on the same name makes them choose
+TLS; DNS allows no other record beside a CNAME, so the name then needs A records for the entrypoint's addresses instead.
+Ask us to provision the domain first: TLS checks our certificate against your domain, and we add it once it resolves to us.
+
 ### Europe
 **Region**: Europe
 
