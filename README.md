@@ -51,6 +51,7 @@ Every action is a `POST` of a JSON body to `https://sipcm.agora.io/v1/api/pstn` 
 - `405` `{"error":"Method not allowed"}`: the request is not a `POST`
 - `500` `{"msg":"no valid action found"}`: `action` is missing or unknown (a request without a valid `region` gets `503` first)
 - `503` `{"error":"call manager draining"}` with a `Retry-After: 5` header: the service is restarting and takes no new calls (`outbound`, `inbound`, `inboundsip`); calls in progress can still be controlled. Retry after the given seconds
+- `503` `{"error":"standby"}` with a `Retry-After: 1` header, and the connection closed: the service has moved to its other site while your client kept an HTTPS connection open. Retry on a new connection (most HTTP clients open one by themselves once the server has closed it)
 
 `region` is required for `outbound`, `inbound` and `inboundsip`. The regions you can use depend on your provisioning; a region with no gateway available answers `503`.
 
@@ -1300,8 +1301,6 @@ These apply to every region below:
 - **DTMF:** RFC 4733 telephone events, or SIP INFO with `application/dtmf-relay` or `application/dtmf`; in-band tones are not detected. Use one method: a device that sends each key both ways can produce each digit twice.
 - **Media encryption:** SRTP with SDES keys (`a=crypto`) is available on all entrypoints in every region (Europe, USA and Asia). It is optional: it is used when your device offers it (TLS signalling alone does not turn it on), and we recommend it together with TLS signalling (ports 5081 and 5091), which keeps the SRTP keys in the SDP protected. DTLS-SRTP is not supported. After a re-INVITE a device must carry on its SRTP stream, or change its key or SSRC: restarting its packet index under the same key and SSRC stops the media.
 - **Timers:** SIP session timers, when used, must be at least 120 seconds, and the refresher must refresh the session: a device can use UPDATE or re-INVITE; when the gateway is the refresher, it sends a re-INVITE at half the interval. On the video entrypoints a call with no media for 300 seconds ends (1800 seconds while on hold).
-
-**HIPAA environments:** only SIP over TLS on ports 5081 (audio) and 5091 (video) is accepted, with SDES-SRTP required on every audio and video line. Plain UDP/TCP on 5080/5090 and plain RTP are refused. [Inbound SIP](#inboundsip) returns a `;transport=tls` address on 5081 or 5091, and an outbound `sip` destination must include `transport=tls`. Devices must put `transport=tls` in their Contact and offer SRTP as mandatory (`RTP/SAVP` or `RTP/SAVPF` with `a=crypto`; optional SRTP inside `RTP/AVP` is refused); an outbound destination must present a trusted certificate that names the host dialled and accept `AES_CM_128_HMAC_SHA1_80`.
 
 **Your own SIP domain, without a port or `;transport=tls`:** point your domain at us and let DNS carry the port, so
 callers dial a short address such as `sips:user@sip.example.com`:
