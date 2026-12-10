@@ -51,7 +51,7 @@ Every action is a `POST` of a JSON body to `https://sipcm.agora.io/v1/api/pstn` 
 - `405` `{"error":"Method not allowed"}`: the request is not a `POST`
 - `500` `{"msg":"no valid action found"}`: `action` is missing or unknown (a request without a valid `region` gets `503` first)
 - `503` `{"error":"call manager draining"}` with a `Retry-After: 5` header: the service is restarting and takes no new calls (`outbound`, `inbound`, `inboundsip`); calls in progress can still be controlled. Retry after the given seconds
-- `503` `{"error":"standby"}` with a `Retry-After: 1` header, and the connection closed: the service has moved to its other site while your client kept an HTTPS connection open. Retry on a new connection (most HTTP clients open one by themselves once the server has closed it)
+- `503` `{"error":"standby"}` with a `Retry-After: 1` header: the service has moved to its other site while your client kept an HTTPS connection open. That connection is closed within a few seconds; until then each request on it gets this answer. Retry on a new connection (most HTTP clients open one by themselves once the server has closed it)
 
 `region` is required for `outbound`, `inbound` and `inboundsip`. The regions you can use depend on your provisioning; a region with no gateway available answers `503`.
 
