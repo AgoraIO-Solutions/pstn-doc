@@ -851,8 +851,10 @@ REFER still ends the call**. Either way the call's webhook events finish with
 What a SIP caller hears and sees while nobody else is in the Agora channel: by default music and a ringing
 phone picture. Upload your own audio and/or picture once, then name it on a call with `hold_media_id`
 ([Inbound PSTN](#inbound), [Outbound PSTN](#outbound), [Inbound SIP](#inboundsip) or your
-[lookup reply](#calllookup)). It plays from the moment the call joins the channel until the first other user
-joins; a video caller sees the picture whenever no camera is forwarded to it.
+[lookup reply](#calllookup)). It plays whenever nobody else is in the channel: from the moment the call joins
+until another user joins, and again from 3 seconds after the last other user leaves (so a call your app ends just
+after its last user leaves hears no burst of music). A video caller sees the picture whenever no camera is forwarded
+to it.
 
 Every action is a `POST` of a JSON body to `https://sipcm.agora.io/v1/api/hold_media`, with the same
 `Authorization` header and `appid` as `/v1/api/pstn`. A set belongs to its `appid`: no other `appid` can see,
