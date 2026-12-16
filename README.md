@@ -49,11 +49,11 @@ Every action is a `POST` of a JSON body to `https://sipcm.agora.io/v1/api/pstn` 
 - `401` `{"error":"Unauthorized - ..."}`: the `Authorization` header is missing or not the one for this `appid`
 - `500` `{"error":"AppId not provisioned"}`: the `appid` is not provisioned for this service
 - `405` `{"error":"Method not allowed"}`: the request is not a `POST`
-- `500` `{"msg":"no valid action found"}`: `action` is missing or unknown (a request without a valid `region` gets `503` first)
+- `500` `{"msg":"no valid action found"}`: `action` is missing or unknown
 - `503` `{"error":"call manager draining"}` with a `Retry-After: 5` header: the service is restarting and takes no new calls (`outbound`, `inbound`, `inboundsip`); calls in progress can still be controlled. Retry after the given seconds
 - `503` `{"error":"standby"}` with a `Retry-After: 1` header: the service has moved to its other site while your client kept an HTTPS connection open. That connection is closed within a few seconds; until then each request on it gets this answer. Retry on a new connection (most HTTP clients open one by themselves once the server has closed it)
 
-`region` is required for `outbound`, `inbound` and `inboundsip`. The regions you can use depend on your provisioning; a region with no gateway available answers `503`.
+`region` is required for `outbound`, `inbound` and `inboundsip`: without one the answer is `400` `{"error":"region required: ..."}`, and a region this service does not have gets `400` `{"error":"unknown region: ..."}`. The regions you can use depend on your provisioning; a region with no gateway available answers `503`.
 
 ### `token` and `uid` <a name="tokenuid"></a>
 - `token`: an Agora RTC token for the `channel` and `uid`. Left out or empty in `outbound`, `inbound` or `inboundsip`, the `appid` is used, which works only for projects without tokens enabled.
@@ -134,7 +134,7 @@ Body:
 
 ### Error Code Responses
 401  Unauthorized
-400  `webhook_url` is not `https://` on an account with [signed webhooks](#signed-webhooks)
+400  `webhook_url` is not `https://` on an account with [signed webhooks](#signed-webhooks), or `region` missing or unknown ([Requests and errors](#requests))
 500  Missing Parameters
 503  No resource currently available
 
@@ -243,7 +243,7 @@ Body:
 
 ### Error Code Responses
 401  Unauthorized
-400  `webhook_url` is not `https://` on an account with [signed webhooks](#signed-webhooks)
+400  `webhook_url` is not `https://` on an account with [signed webhooks](#signed-webhooks), or `region` missing or unknown ([Requests and errors](#requests))
 500  Missing Parameters, or no result from the gateway (`"msg":"action failed"`)
 429  Call rate limit reached: too many new calls in this second or minute. The `Retry-After` header (and `retry_after` in the body) gives the seconds to wait
 503  No resource currently available (with signed webhooks also `{"error":"no gateway that can sign this call is available"}`: retry)
@@ -301,7 +301,7 @@ Body:
 
 ### Error Code Responses
 401  Unauthorized
-400  `webhook_url` is not `https://` on an account with [signed webhooks](#signed-webhooks)
+400  `webhook_url` is not `https://` on an account with [signed webhooks](#signed-webhooks), or `region` missing or unknown ([Requests and errors](#requests))
 500  Missing Parameters
 503  No resource currently available
 
@@ -849,12 +849,12 @@ REFER still ends the call**. Either way the call's webhook events finish with
 
 ## Hold Media <a name="holdmedia"></a>
 What a SIP caller hears and sees while nobody else is in the Agora channel: by default music and a ringing
-phone picture. Upload your own audio and/or picture once, then name it on a call with `hold_media_id`
+phone picture. Upload your own audio and a picture or a video once, then name it on a call with `hold_media_id`
 ([Inbound PSTN](#inbound), [Outbound PSTN](#outbound), [Inbound SIP](#inboundsip) or your
 [lookup reply](#calllookup)). It plays whenever nobody else is in the channel: from the moment the call joins
 until another user joins, and again from 3 seconds after the last other user leaves (so a call your app ends just
 after its last user leaves hears no burst of music). A video caller sees the picture whenever no camera is forwarded
-to it.
+to it; a video plays only while the caller is alone in the channel, from its start, looped.
 
 Every action is a `POST` of a JSON body to `https://sipcm.agora.io/v1/api/hold_media`, with the same
 `Authorization` header and `appid` as `/v1/api/pstn`. A set belongs to its `appid`: no other `appid` can see,
@@ -866,14 +866,19 @@ use or delete it.
   "action":"hold_media_upload",
   "appid":"your_appid_here",
   "audio":"<base64 of a WAV, MP3, Ogg, FLAC or M4A file>",
-  "image":"<base64 of a PNG or JPEG file>"
+  "image":"<base64 of a PNG or JPEG file>",
+  "video":"<base64 of an MP4, MOV or WebM file>"
 }
 ```
 - `audio` (string) [optional]: at most 10 MB. The first 120 seconds are used, played in a loop, at a voice-call
   level (about -23 LUFS) and 16 kHz. Callers on PSTN and many phones hear only up to 3.4 kHz: speech, piano and
   guitar come through, bass does not. Use only audio you have the rights to.
 - `image` (string) [optional]: at most 5 MB, fitted into 640x480 (the rest dark). Video callers only.
-- At least one of the two. What you leave out stays the default for calls that name this set.
+- `video` (string) [optional]: at most 50 MB. Its first 60 seconds (whole seconds) are used, at 15 frames a second,
+  fitted into 640x480, looped. Video callers only. Its soundtrack is the set's hold audio unless you also send `audio`
+  (a video without sound: the default audio).
+- At least one of the three; a picture or a video, not both (`400`). What you leave out stays the default for calls that
+  name this set. Storage is limited: an upload that does not fit is refused (`409`).
 
 *Status Code*: `200 OK`
 ```json
@@ -898,8 +903,9 @@ A status (also each item of `{"items":[...]}` for a list):
   "gateways":{ "with_it":4, "reporting":4 }
 }
 ```
-- `status`: `processing`, `ready` or `failed` (then `error` says why, for example a file that is not audio or
-  a picture). Upload again after a failure.
+- `status`: `processing`, `ready` or `failed` (then `error` says why, for example a file that is not audio, a
+  picture or a video). Upload again after a failure.
+- A set with a video shows `"video":"640x480"` and `"video_seconds"` (how much of it plays) in place of `image`.
 - `gateways`: how many of the gateways reporting now have every ready set. A gateway that has not got this
   one yet plays the default to its calls: no call ever waits for it.
 - Delete answers `{"deleted":true}`; calls that name it afterwards are refused (`400`), or, from a lookup reply,
@@ -908,7 +914,8 @@ A status (also each item of `{"items":[...]}` for a list):
 ### Errors
 - `400` `{"error":"..."}`: a missing or unusable field; `audio`/`image` not base64 or too large
 - `401` as `/v1/api/pstn`; `404` no such `hold_media_id` for this `appid`
-- `409` already 20 sets for this `appid`: delete one first
+- `409` already 20 sets for this `appid`, or the storage is full: delete one first
+- `413` the request is over 90 MB
 - `429` two uploads of this `appid` are still being prepared: try again in a minute
 
 ## Webhook Events <a name="webhooks"></a>
