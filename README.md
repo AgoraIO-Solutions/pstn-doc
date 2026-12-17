@@ -77,7 +77,7 @@ The gateway checks these values:
 | `timeout` | 1 to 5 digits |
 | `digits` | 1 to 64 of `0`-`9`, `A`-`D`, `a`-`d`, `*`, `#`, `w`, `W` |
 | `destination` | up to 256 characters: letters, digits and `_ . : ; = @ + % ! ~ * -` |
-| `webhook_url` | `http://` or `https://`, then 1 to 2048 letters, digits and `_ . : / % ? & = + ~ @ ! * ( ) -` |
+| `webhook_url` | `http://` or `https://`, then 1 to 2048 ASCII letters, digits and `_ . : / % ? & = + ~ @ ! * ( ) -` (an internationalised host name in its `xn--` form) |
 | `sdk_options` | a string (not a JSON object) of up to 4096 characters, without CR, LF or NUL characters |
 
 A request to [Outbound PSTN](#outbound), [Bridge](#bridge), [Re-bridge](#rebridge), [Send DTMF](#senddtmf) or [Transfer](#transfer) with a value outside these rules fails with `500` `{"msg":"action failed"}`. On an inbound call the `token`, `uid`, `channel` and `appid` (from your request or your lookup answer) are checked for these characters (not their lengths) when the call arrives, and the `webhook_url` must have no spaces, quotes, backticks or backslashes: a call with other characters is refused like a failed lookup (SIP `403`). [Re-bridge](#rebridge) allows fewer characters (see there).
@@ -192,7 +192,7 @@ In this scenario, the end-user receives a phone call which connects them directl
 
   Example: `"trunk.provider.com:5061;transport=tls;username=+15551234567;password=your_password_here;srtp=true"`
 - `sip_domain` (string) [optional]: the domain the gateway uses in the SIP `From` header, which is required by some providers (e.g., WhatsApp/Meta). This does **not** affect gateway selection: the call goes through an available gateway in the requested `region` (or in another region, where cross-region fallback is enabled for the service).
-- `timeout` (string) [optional]: the longest time, in seconds, the call stays connected to the Agora channel; then it is hung up. Default "3600" (1 hour); "0" also means 3600. Applied to voice calls only: a call with `video` true is not limited by it, so end it with [End Call](#endcall) when your application needs a limit
+- `timeout` (string) [optional]: the longest time, in seconds, the call stays connected to the Agora channel; then it is hung up. Default "3600" (1 hour); "0" also means 3600. Applies to voice and video calls; the service's own call limit (3 hours unless your provisioning says otherwise) ends a call first when shorter
 - `webhook_url` (string) [optional]: your webhook endpoint to receive call lifecycle events (see [Webhook Events](#webhooks))
 - `sdk_options` (string) [optional]: JSON string of Agora SDK options (e.g., `{"rtc.client_type":"71"}`); voice calls only (see [SDK settings](#sdk-settings))
 - `audio_scenario` (string) [optional]: Audio optimization mode, voice calls only. Values:
