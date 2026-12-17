@@ -231,7 +231,7 @@ Body:
 
 - `success`: If 'true' the called party answered and 'callid' will be included in the response; the prompt (if any) and the join to the Agora channel follow (see [Webhook Events](#webhooks)). If 'false' the call has failed and 'reason' will be included in the response
 - `callid` [success only]: This can be used to end the call
-- `reason` [failure only]: Why the call failed, usually one of `busy`, `no_answer`, `unavailable`, `declined`, `forbidden`, `not_found`, `cancelled`, `rejected` or `failed`. When the gateway cannot run the dial command it answers `{"success":false,"response":"..."}` instead, without `reason` or `sip_code`
+- `reason` [failure only]: Why the call failed, usually one of `busy`, `no_answer`, `unavailable`, `declined`, `forbidden`, `not_found`, `cancelled`, `incompatible` (the called side refused our media offer: its codecs, or plain RTP versus SRTP; SIP 488), `rejected` or `failed`. When the gateway cannot run the dial command it answers `{"success":false,"response":"..."}` instead, without `reason` or `sip_code`
 - `sip_code` [failure only]: The SIP response code, when one is known (may be empty)
 - `sip_failure` [failure only, optional]: What really happened, for a call that was never answered, e.g.
   `{"code": 603, "cause": "CALL_REJECTED", "q850": 21, "source": "far_end"}`. `code` is the SIP status (300-699) or
@@ -1111,7 +1111,7 @@ Sent when the call ends, but not guaranteed (see [Events](#events)). An outbound
 - `sip_disposition` - SIP hangup disposition (e.g., `recv_bye`, `send_bye`)
 - `sip_response_code` - SIP response code that ended the call (empty if none)
 - `sip_response_phrase` - SIP response phrase (empty if none)
-- `call_status` - Outcome: `answered`, `busy`, `no_answer`, `unavailable`, `declined`, `forbidden`, `not_found`, `cancelled`, `rejected` or `failed`
+- `call_status` - Outcome: `answered`, `busy`, `no_answer`, `unavailable`, `declined`, `forbidden`, `not_found`, `cancelled`, `incompatible`, `rejected` or `failed`
 - `sip_failure` (optional, an outbound call that was never answered) - the same object as in the API's failure response
 
 ### Inbound Call Event Sequence
