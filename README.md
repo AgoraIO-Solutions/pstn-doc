@@ -231,7 +231,7 @@ Body:
 
 - `success`: If 'true' the called party answered and 'callid' will be included in the response; the prompt (if any) and the join to the Agora channel follow (see [Webhook Events](#webhooks)). If 'false' the call has failed and 'reason' will be included in the response
 - `callid` [success only]: This can be used to end the call
-- `reason` [failure only]: Why the call failed, usually one of `busy`, `no_answer`, `unavailable`, `declined`, `forbidden`, `not_found`, `cancelled`, `incompatible` (the called side refused our media offer: its codecs, or plain RTP versus SRTP; SIP 488), `rejected` or `failed`. When the gateway cannot run the dial command it answers `{"success":false,"response":"..."}` instead, without `reason` or `sip_code`
+- `reason` [failure only]: Why the call failed, usually one of `busy`, `no_answer`, `unavailable`, `declined`, `forbidden`, `not_found`, `cancelled`, `incompatible` (no media both sides take: codecs, or plain RTP versus SRTP; the called side's SIP 488, or its answer offered none we take, then `sip_code` is empty), `rejected` or `failed`. When the gateway cannot run the dial command it answers `{"success":false,"response":"..."}` instead, without `reason` or `sip_code`
 - `sip_code` [failure only]: The SIP response code, when one is known (may be empty)
 - `sip_failure` [failure only, optional]: What really happened, for a call that was never answered, e.g.
   `{"code": 603, "cause": "CALL_REJECTED", "q850": 21, "source": "far_end"}`. `code` is the SIP status (300-699) or
